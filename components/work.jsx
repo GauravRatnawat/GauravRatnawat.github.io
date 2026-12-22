@@ -10,7 +10,7 @@ const WORK = [
     co: 'N26',
     loc: 'Berlin, Germany',
     title: 'Lead Software Engineer',
-    tag: 'Led architecture and delivery for transaction data and backend platform capabilities in a pan European bank.',
+    tag: 'Led architecture and delivery for transaction data and backend platform capabilities in a pan-European bank.',
     date: 'Sep 2022 to Oct 2025',
   },
   {
@@ -24,7 +24,7 @@ const WORK = [
     co: 'Q3 Technologies',
     loc: 'Gurgaon, India',
     title: 'Senior Developer',
-    tag: 'Senior IC on multi tenant SaaS. Designed APIs, integrations, and release pipelines.',
+    tag: 'Senior IC on multi-tenant SaaS. Designed APIs, integrations, and release pipelines.',
     date: 'Dec 2017 to Mar 2020',
   },
   {
@@ -38,7 +38,7 @@ const WORK = [
     co: 'Tata Consultancy Services',
     loc: 'Gurgaon, India',
     title: 'Engineer, Technology',
-    tag: 'First engineering role. Enterprise Java, client facing delivery, foundational rigor.',
+    tag: 'First engineering role. Enterprise Java, client-facing delivery, foundational rigor.',
     date: 'Oct 2015 to Apr 2017',
   },
 ];
@@ -48,19 +48,17 @@ function Work() {
     <section id="work">
       <div className="wrap">
         <SectionHead
-          num="Entry 02 / Work"
-          title='Six companies. <span class="it">One throughline.</span>'
-          right="2015 → Present · 10+ yrs"
+          title="Six companies. One throughline: backend."
+          note="2015 to present, 10+ years"
         />
 
         <div className="work">
-          {WORK.map((w, i) => (
+          {WORK.map(w => (
             <div className="work-row" key={w.co}>
-              <div className="r-num">W/0{i+1}</div>
-              <div className="r-co">
+              <h3 className="r-co">
                 {w.co}
                 <span className="loc">{w.loc}</span>
-              </div>
+              </h3>
               <div className="r-title">
                 {w.title}
                 <span className="tag">{w.tag}</span>

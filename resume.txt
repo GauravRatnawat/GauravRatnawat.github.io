@@ -1,29 +1,35 @@
 GAURAV RATNAWAT
 Berlin, Germany
-contact@gauravratnawat.com | https://www.linkedin.com/in/ratnawatgaurav/
+contact@gauravratnawat.com | https://www.linkedin.com/in/ratnawatgaurav/ | https://github.com/GauravRatnawat
 Technical leader with 10+ years of experience in backend, distributed, and cloud systems.
 Skilled in leading engineering teams, designing scalable architectures, and delivering
 high-quality software using agile and CI/CD practices. Proven ability to mentor engineers and
 drive cross-team technical excellence.
 WORK EXPERIENCE
-IMTF, Berlin Germany
+IMTF, Berlin, Germany
 Lead Engineer
 Oct 2025 - Present
-N26 Gmbh, Berlin Germany
+● Leading engineering for financial crime prevention and compliance automation platforms serving regulated banks.
+N26 GmbH, Berlin, Germany
 Lead Software Engineer
 Sep 2022 - Oct 2025
+● Led architecture and delivery for transaction data and backend platform capabilities in a pan-European bank.
 Thoughtworks, Gurgaon
 Tech Lead
 Mar 2020 - Sep 2022
+● Led delivery for geolocation and platform services for an enterprise construction client in the US market.
 Q3 Technologies, Gurgaon
 Senior Developer
 Dec 2017 - Mar 2020
+● Senior IC on multi-tenant SaaS. Designed APIs, integrations, and release pipelines.
 Amdocs, Gurgaon
 Software Engineer
 May 2017 - Dec 2017
+● Telco billing and OSS systems. Java, Oracle, and a healthy respect for legacy data models.
 Tata Consultancy Services, Gurgaon
 Engineer - Technology
 Oct 2015 - Apr 2017
+● First engineering role. Enterprise Java, client-facing delivery, foundational rigor.
 PROJECTS
 Transaction Data Platform – N26 Bank
 ● Led the architecture and delivery of an event-driven Transaction Data Platform powering
@@ -39,16 +45,14 @@ improved observability.
 ● Mentored engineers, reviewed designs, and influenced architectural decisions across
 teams consuming the platform.
 Technologies: Kotlin, Java 17, Spring Boot 3, Kafka, PostgreSQL (Aurora + RDS), Redis, Lakehouse
-(Flink + S3 + Glue + Athena), Kubernetes, AWS, Opensearch, Datadog, GitHub Actions
+(Flink + S3 + Glue + Athena), Kubernetes, AWS, OpenSearch, Datadog, GitHub Actions
 N26 Assistance Application Module
 ● Contributed to a banking assistance system integrating multiple internal and external services.
-
--- 1 of 3 --
 
 ● Designed request routing logic based on user intent identification, improving response
 accuracy and system efficiency.
 ● Automated end-to-end workflows, reducing manual intervention and operational overhead.
-Dealer Locator Service, Major Construction Equipment Manufacturer, USA
+Dealer Locator Service, Major Construction Equipment Manufacturer, USA (Thoughtworks)
 ● Developed 3 RESTful APIs for geocoding based on address, IP, and coordinates.
 ● Improved database performance by introducing RDS read-replica auto-scaling, increasing TPS
 from 48 → 126.
@@ -58,9 +62,9 @@ traffic patterns.
 reducing pipeline runtime by 5 minutes.
 ● Led client-facing technical discussions, performed 10+ production root-cause analyses, and
 onboarded 4 engineers.
-Technologies: Spring Boot, Microservices, Java 11, Postgres(PostGIS), Jooq, Karate, Gatling, Azure
-DevOps, AWS, RestAPI.
-Telematics IoT Project
+Technologies: Spring Boot, Microservices, Java 11, PostgreSQL (PostGIS), JOOQ, Karate, Gatling, Azure
+DevOps, AWS, REST APIs.
+Telematics IoT Project (Q3 Technologies)
 ● Analyzed multiple IoT device specifications and translated requirements into user stories.
 ● Customized the SiteWhere open-source IoT framework to support project-specific device
 workflows.
@@ -73,20 +77,16 @@ CQRS, Saga
 Architectures 	Microservices, Event-Driven Architecture,
 Service-Oriented Architecture, Monolith,
 Distributed Systems, Streaming Architectures
-Programming Languages 	Kotlin, Java (11–21)
-Working Knowledge: Go, TypeScript (NestJS),
-Vue.js
+Programming Languages 	Kotlin, Java (11–21). Working Knowledge: Go, TypeScript
 Frameworks 	Spring Boot, Quarkus, Hibernate, JOOQ,
 QueryDSL,
-Sitewhere IoT Framework
+SiteWhere IoT Framework, NestJS, Vue.js
 Messaging & Streaming 	Kafka, Kafka Streams,
 AWS SQS, AWS Kinesis,
 ActiveMQ
 Databases & Data Platforms 	PostgreSQL, AWS Aurora, AWS RDS,
 MongoDB, Azure SQL Server,
 Lakehouse (S3, Glue, Athena)
-
--- 2 of 3 --
 
 Cloud & Infrastructure 	AWS, Azure, GCP,
 Kubernetes, Docker,
@@ -107,10 +107,8 @@ EDUCATION
 Bachelor of Technology in Computer Science and Engineering from RGTU, Bhopal (India) in 2015.
 CERTIFICATIONS
 Spoud Kafka Developer Training – Dec 2025 | Credential ID: f91eecd7-ddd6-4ca3-aa47-7fd1f1eb6a2a
+Aviatrix Certified Engineer – Multi-Cloud Network Associate – Jun 2023
 Microsoft Certified: Azure Fundamentals – Jul 2020
-Aviatrix Certified Engineer – Multi-Cloud Network Associate – Jun 2020
+Introduction to Internet of Things (XEE100), Stanford University – May 2020 | Credential ID: X531415
 Building Scalable Java Microservices with Spring Boot & Spring Cloud (Coursera) – Nov 2019 |
 Credential ID: NQB7U89X9FPS
-Introduction to Internet of Things (XEE100), Stanford University – May 2020 | Credential ID: X531415
-
--- 3 of 3 --

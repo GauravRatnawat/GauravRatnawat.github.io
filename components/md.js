@@ -11,7 +11,8 @@ window.mdToHtml = function mdToHtml(src) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*]+)\*/g, '$1<em>$2</em>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https?:[^)\s"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1<span class="sr-only"> (opens in new tab)</span></a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)"]+[^\s<)".,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener">$2<span class="sr-only"> (opens in new tab)</span></a>');
 
   const closeList = () => { if (inList) { out.push(listType === 'ol' ? '</ol>' : '</ul>'); inList = false; listType = null; } };
 
@@ -20,7 +21,7 @@ window.mdToHtml = function mdToHtml(src) {
 
     if (line.startsWith('```')) {
       if (!inCode) { inCode = true; codeLang = line.slice(3).trim(); codeBuf = []; }
-      else { out.push(`<pre><code data-lang="${codeLang}">${codeBuf.map(l => l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\n')}</code></pre>`); inCode = false; }
+      else { out.push(`<pre><code data-lang="${codeLang.replace(/[^\w-]/g, '')}">${codeBuf.map(l => l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\n')}</code></pre>`); inCode = false; }
       continue;
     }
     if (inCode) { codeBuf.push(line); continue; }
@@ -37,7 +38,8 @@ window.mdToHtml = function mdToHtml(src) {
     }
     if (/^\s*\d+\.\s+/.test(line)) {
       if (!inList || listType !== 'ol') { closeList(); out.push('<ol>'); inList = true; listType = 'ol'; }
-      out.push(`<li>${inline(line.replace(/^\s*\d+\.\s+/, ''))}</li>`);
+      const [marker, num] = line.match(/^\s*(\d+)\.\s+/);
+      out.push(`<li value="${num}">${inline(line.slice(marker.length))}</li>`); // blank lines split lists, keep source count
       continue;
     }
 

@@ -3,6 +3,7 @@ title: On the shape of a platform team
 date: 2026-04-10
 tags: platform, teams, distributed-systems
 excerpt: A platform team exists to delete work from product teams. Everything else is vanity.
+note: This note draws on my time at N26, before IMTF.
 ---
 
 # On the shape of a platform team

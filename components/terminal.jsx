@@ -1,304 +1,194 @@
-/* Terminal Journal Reader */
-/* Section §05 shows a terminal preview. Clicking "open full screen" or
-   typing `open` expands to a fullscreen CRT terminal with real commands:
-   ls, cat <file>, help, clear, vim <file>, whoami, exit */
+/* Writing: essays open a plain reading view; a terminal browser is the optional extra.
+   Terminal commands: ls, cat <n>, grep, tag, tree, whoami, date, help, clear, exit */
+
+// if the list script failed on page load, Retry has to fetch it again
+const listEssayFiles = () => window.JOURNAL_FILES
+  ? Promise.resolve(window.JOURNAL_FILES)
+  : new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = () => { script.remove(); reject(new Error('journal/index.js did not load')); };
+    script.src = 'journal/index.js';
+    script.onload = () => (window.JOURNAL_FILES ? resolve(window.JOURNAL_FILES) : fail());
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+
+const loadEssays = () => listEssayFiles().then(files => Promise.all(files.map(file =>
+  getOk(file).then(r => r.text()).then(text => {
+    const { meta, body } = window.parseFrontmatter(text);
+    return { file, slug: file.replace(/^.*\/|\.md$/g, ''), meta, body };
+  })
+))).then(all => all
+  .sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || ''))
+  .map((e, i) => ({ ...e, id: i + 1 })));
 
 const BOOT_LINES = [
-  { t: 'sys', v: 'field-notebook v2.6.04 / gaurav@berlin' },
-  { t: 'sys', v: 'kernel: linux 6.1 · shell: /bin/gsh · term: xterm-256color' },
-  { t: 'sys', v: 'mounted /journal · read only' },
-  { t: 'sys', v: 'type `help` for commands · `ls` to list · `cat <n>` to read' },
+  'field-notebook v2.6.04 / gaurav@berlin',
+  'mounted /journal · read only',
+  'type `help` for commands · `ls` to list · `cat <n>` to read',
+];
+
+const COMMANDS = ['ls', 'cat', 'open', 'grep', 'tag', 'tree', 'whoami', 'date', 'help', 'clear', 'exit'];
+
+const HELP_LINES = [
+  '  ls              list all journal entries',
+  '  cat <n>         read entry by number (e.g. cat 2)',
+  '  open <n>        alias for cat',
+  '  grep <term>     search titles and bodies',
+  '  tag <name>      filter entries by tag',
+  '  tree            show entry structure',
+  '  whoami          about the author',
+  '  date            current time in Berlin',
+  '  clear           clear screen',
+  '  exit            close terminal',
+  '',
+  '  ↑ / ↓ history · Tab completes a typed command · Esc closes · Ctrl+L clears',
 ];
 
 function stripMdToTerminal(md) {
   if (!md) return '';
-  // Convert markdown to plain terminal-friendly text with ANSI-style markers
-  let out = md;
-  // Code fences → boxed
-  out = out.replace(/```(\w+)?\n([\s\S]*?)```/g, (m, lang, code) => {
-    const lines = code.trimEnd().split('\n');
-    const max = Math.max(...lines.map(l => l.length), 20);
-    const bar = '─'.repeat(Math.min(max + 2, 76));
-    return `\n┌${bar}┐\n${lines.map(l => '│ ' + l.padEnd(Math.min(max, 74)) + ' │').join('\n')}\n└${bar}┘\n`;
-  });
-  // Headings
-  out = out.replace(/^### (.+)$/gm, '  ▸ $1');
-  out = out.replace(/^## (.+)$/gm, '\n※ $1\n' + '─'.repeat(40));
-  out = out.replace(/^# (.+)$/gm, '\n══ $1 ══');
-  // Lists
-  out = out.replace(/^\s*[-*] (.+)$/gm, '  • $1');
-  out = out.replace(/^\s*(\d+)\. (.+)$/gm, '  $1. $2');
-  // Blockquotes
-  out = out.replace(/^> (.+)$/gm, '  ▎ $1');
-  // Inline code / bold / italic: strip markers
-  out = out.replace(/`([^`]+)`/g, '⟨$1⟩');
-  out = out.replace(/\*\*([^*]+)\*\*/g, '$1');
-  out = out.replace(/\*([^*]+)\*/g, '$1');
-  return out.trim();
+  return md
+    .replace(/```(\w+)?\n([\s\S]*?)```/g, (m, lang, code) => '\n' + code.trimEnd().replace(/^/gm, '  │ ') + '\n')
+    .replace(/^### (.+)$/gm, '  ▸ $1')
+    .replace(/^## (.+)$/gm, '\n※ $1')
+    .replace(/^# (.+)$/gm, '\n══ $1 ══')
+    .replace(/^\s*[-*] (.+)$/gm, '  • $1')
+    .replace(/`([^`]+)`/g, '⟨$1⟩')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .trim();
 }
 
-function Prompt({ path = '~/journal', inline = false }) {
+const line = (cls, v) => ({ cls, v });
+const entryRow = (e) => line('tm-ls', `${String(e.id).padStart(3, '0')}  ${(e.meta.date || '').slice(0, 10)}  ${e.meta.title || 'Untitled'}`);
+
+/* returns the output lines for a command; "clear" and "exit" are handled by the caller */
+function runCommand(cmd, arg, entries) {
+  const list = (hits, heading, empty) => hits.length
+    ? [line('tm-muted', heading), ...hits.map(entryRow)]
+    : [line('tm-muted', empty)];
+
+  switch (cmd) {
+    case 'ls': case 'll': case 'dir':
+      return [...list(entries, `total ${entries.length}`, 'no entries loaded'), line('tm-muted', 'read with: cat <n>   e.g. cat 1')];
+    case 'cat': case 'open': case 'read': case 'less': case 'more': {
+      if (!arg) return [line('tm-err', `usage: ${cmd} <n>   run \`ls\` to see numbers`)];
+      const entry = entries.find(e => e.id === parseInt(arg, 10));
+      if (!entry) return [line('tm-err', `${cmd}: ${arg}: no such entry. run \`ls\``)];
+      return [
+        line('tm-cat-file', `── ${entry.file}`),
+        line('tm-meta', `date:  ${entry.meta.date || 'n/a'}`),
+        line('tm-meta', `title: ${entry.meta.title || 'Untitled'}`),
+        line('tm-meta', `tags:  ${(entry.meta.tags || []).join(', ') || 'n/a'}`),
+        line('tm-text', ''),
+        ...stripMdToTerminal(entry.body).split('\n').map(v => line('tm-text', v)),
+        line('tm-muted', 'EOF'),
+      ];
+    }
+    case 'help': case '?': case 'h':
+      return [line('tm-help-h', 'AVAILABLE COMMANDS'), ...HELP_LINES.map(v => line('tm-help', v))];
+    case 'grep': case 'search': case 'find': {
+      if (!arg) return [line('tm-err', 'usage: grep <term>')];
+      const t = arg.toLowerCase();
+      const hits = entries.filter(e => ((e.meta.title || '') + e.body).toLowerCase().includes(t));
+      return list(hits, `matches: ${hits.length}`, `no matches for "${arg}"`);
+    }
+    case 'tag': case 'tags': {
+      const tag = arg.replace(/^#/, '').toLowerCase();
+      if (!tag) {
+        const tags = [...new Set(entries.flatMap(e => e.meta.tags || []))].sort();
+        return [line('tm-ls', '  ' + tags.map(t => '#' + t).join('  ')), line('tm-muted', 'usage: tag <name>')];
+      }
+      const hits = entries.filter(e => (e.meta.tags || []).some(t => t.toLowerCase() === tag));
+      return list(hits, `tagged #${tag}: ${hits.length}`, `no entries tagged #${tag}`);
+    }
+    case 'tree':
+      return [
+        line('tm-text', 'journal/'),
+        ...entries.map((e, i) => line('tm-text', `${i === entries.length - 1 ? '└── ' : '├── '}${e.slug}`)),
+      ];
+    case 'whoami': case 'about':
+      return [
+        line('tm-text', 'gaurav ratnawat'),
+        line('tm-muted', 'lead engineer @ imtf · berlin'),
+        line('tm-muted', 'distributed systems · kafka · kotlin · aws'),
+        { cls: 'tm-muted', v: 'contact@gauravratnawat.com', href: 'mailto:contact@gauravratnawat.com' },
+        { cls: 'tm-muted', v: 'linkedin.com/in/ratnawatgaurav', href: 'https://www.linkedin.com/in/ratnawatgaurav' },
+      ];
+    case 'date': case 'time':
+      return [line('tm-text', new Date().toLocaleString('en-GB', { timeZone: 'Europe/Berlin', dateStyle: 'full', timeStyle: 'short' }))];
+    case 'echo': return [line('tm-text', arg)];
+    case 'pwd': return [line('tm-text', '/home/gaurav/journal')];
+    case 'sudo': return [line('tm-err', 'nice try. this is a read-only notebook.')];
+    case 'vim': case 'nano': case 'emacs': return [line('tm-err', `${cmd}: this is a reader, not an editor.`)];
+    case 'rm': return [line('tm-err', 'rm: permission denied. notes are append-only.')];
+    default: return [line('tm-err', `gsh: command not found: ${cmd}`), line('tm-muted', 'type `help` for commands')];
+  }
+}
+
+function Prompt() {
   return (
     <span className="tm-prompt">
       <span className="tm-user">gaurav@berlin</span>
       <span className="tm-colon">:</span>
-      <span className="tm-path">{path}</span>
-      <span className="tm-dollar">$</span>
-      {inline && <span>&nbsp;</span>}
+      <span className="tm-path">~/journal</span>
+      <span className="tm-dollar">$&nbsp;</span>
     </span>
   );
 }
 
-function Journal() {
-  const [entries, setEntries] = useState([]);
-  const [drafts, setDrafts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('journal.drafts') || '[]'); } catch { return []; }
-  });
-  const [fullscreen, setFullscreen] = useState(false);
-  const [pendingCat, setPendingCat] = useState(null); // essay id to show on open
-  const [history, setHistory] = useState([]); // { kind: 'cmd'|'out', cmd?, lines }
+/* native <dialog>: focus trap, Esc, focus return and inert page come from the browser */
+function Terminal({ entries, onClose }) {
+  const [history, setHistory] = useState([{ lines: BOOT_LINES.map(v => line('tm-sys', v)) }]);
   const [input, setInput] = useState('');
   const [cmdLog, setCmdLog] = useState([]);
   const [cmdIdx, setCmdIdx] = useState(-1);
+  const dialogRef = useRef();
   const inputRef = useRef();
   const bodyRef = useRef();
-  const readFromTopRef = useRef(false);
+  // a touch keyboard would cover the text, so only pointer devices get autofocus
+  const fine = useMemo(() => window.matchMedia('(pointer: fine)').matches, []);
 
-  // Load entries
   useEffect(() => {
-    const files = window.JOURNAL_FILES || [];
-    Promise.all(files.map((f, i) =>
-      fetch(f).then(r => r.text()).then(text => {
-        const { meta, body } = window.parseFrontmatter(text);
-        return { id: i + 1, file: f, meta, body };
-      }).catch(() => null)
-    )).then(all => {
-      const valid = all.filter(Boolean).sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || ''));
-      // Re-number by date-desc order
-      setEntries(valid.map((e, i) => ({ ...e, id: i + 1 })));
-    });
+    const opener = document.activeElement;
+    dialogRef.current.showModal();
+    if (fine) inputRef.current.focus();
+    // one history entry, so the Back button closes the terminal and not the page under it
+    // without "manual", going back would jump to the #section in the URL
+    window.history.scrollRestoration = 'manual';
+    window.history.pushState({ terminal: true }, '');
+    // the browser scrolls right after popstate, so switch back one tick later
+    const restore = () => setTimeout(() => { window.history.scrollRestoration = 'auto'; });
+    const onBack = () => { restore(); onClose(); };
+    window.addEventListener('popstate', onBack);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      if (window.history.state?.terminal) {
+        window.addEventListener('popstate', restore, { once: true });
+        window.history.back();
+      }
+      opener?.focus();
+    };
   }, []);
 
-  const all = useMemo(() => {
-    return [
-      ...entries,
-      ...drafts.map((d, i) => ({ id: entries.length + i + 1, file: `drafts/${d.id}.md`, meta: d.meta, body: d.body, isDraft: true })),
-    ];
-  }, [entries, drafts]);
+  useEffect(() => { bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [history]);
 
-  // Auto-scroll on history change
-  useEffect(() => {
-    if (!bodyRef.current) return;
-    // essay opened from the list: start reading at the top, not the EOF line
-    bodyRef.current.scrollTop = readFromTopRef.current ? 0 : bodyRef.current.scrollHeight;
-    if (history.length) readFromTopRef.current = false;
-  }, [history, fullscreen]);
-
-  // Focus input when fullscreen opens
-  useEffect(() => {
-    if (fullscreen) {
-      setHistory([
-        { kind: 'out', lines: BOOT_LINES.map(l => ({ cls: 'tm-sys', v: l.v })) },
-      ]);
-      if (pendingCat) {
-        readFromTopRef.current = true;
-        pushCmd(`cat ${pendingCat}`);
-        runCat(String(pendingCat));
-        setPendingCat(null);
-      }
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [fullscreen]);
-
-  // Esc to close
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && fullscreen) setFullscreen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [fullscreen]);
-
-  const pushOut = (lines) => setHistory(h => [...h, { kind: 'out', lines }]);
-  const pushCmd = (cmd, path = '~/journal') => setHistory(h => [...h, { kind: 'cmd', cmd, path }]);
-
-  const fmt = (d) => {
-    if (!d) return '????-??-??';
-    return d.slice(0, 10);
-  };
-
-  const runLs = () => {
-    pushOut([
-      { cls: 'tm-muted', v: `total ${all.length}` },
-      ...all.map((e, i) => ({
-        cls: 'tm-ls',
-        v: [
-          String(e.id).padStart(3, '0'),
-          fmt(e.meta.date),
-          (e.meta.tags?.[0] || 'n/a').padEnd(12),
-          '·',
-          e.meta.title || 'Untitled',
-          e.isDraft ? ' (draft)' : '',
-        ].join('  '),
-      })),
-      { cls: 'tm-muted', v: '' },
-      { cls: 'tm-muted', v: `read with: cat <id>   e.g. cat 1` },
-    ]);
-  };
-
-  const runCat = (arg) => {
-    const n = parseInt(arg, 10);
-    const entry = all.find(e => e.id === n);
-    if (!entry) {
-      pushOut([{ cls: 'tm-err', v: `cat: ${arg}: no such entry. try \`ls\`` }]);
-      return;
-    }
-    const header = [
-      { cls: 'tm-cat-file', v: `── ${entry.file} ` + '─'.repeat(Math.max(0, 70 - entry.file.length - 4)) },
-      { cls: 'tm-meta', v: `date:    ${entry.meta.date || 'n/a'}` },
-      { cls: 'tm-meta', v: `title:   ${entry.meta.title || 'Untitled'}` },
-      { cls: 'tm-meta', v: `tags:    ${(entry.meta.tags || []).join(', ') || 'n/a'}` },
-      { cls: 'tm-cat-file', v: '─'.repeat(70) },
-      { cls: 'tm-body', v: '' },
-    ];
-    const bodyText = stripMdToTerminal(entry.body);
-    const bodyLines = bodyText.split('\n').map(v => ({ cls: 'tm-body', v }));
-    const footer = [
-      { cls: 'tm-body', v: '' },
-      { cls: 'tm-cat-file', v: '─'.repeat(70) },
-      { cls: 'tm-muted', v: `EOF · gaurav ratnawat, berlin · ${entry.meta.date || ''}` },
-    ];
-    pushOut([...header, ...bodyLines, ...footer]);
-  };
-
-  const runHelp = () => {
-    pushOut([
-      { cls: 'tm-help-h', v: 'AVAILABLE COMMANDS' },
-      { cls: 'tm-help', v: '  ls              list all journal entries' },
-      { cls: 'tm-help', v: '  cat <id>        read entry by number (e.g. cat 2)' },
-      { cls: 'tm-help', v: '  open <id>       alias for cat' },
-      { cls: 'tm-help', v: '  grep <term>     search titles & bodies' },
-      { cls: 'tm-help', v: '  tag <name>      filter entries by tag' },
-      { cls: 'tm-help', v: '  tree            show entry structure' },
-      { cls: 'tm-help', v: '  whoami          about the author' },
-      { cls: 'tm-help', v: '  date            current time in berlin' },
-      { cls: 'tm-help', v: '  clear           clear screen' },
-      { cls: 'tm-help', v: '  exit            close terminal' },
-      { cls: 'tm-help', v: '' },
-      { cls: 'tm-help', v: '  ↑ / ↓           history · Tab completes · Esc closes' },
-    ]);
-  };
-
-  const runGrep = (term) => {
-    if (!term) { pushOut([{ cls: 'tm-err', v: 'usage: grep <term>' }]); return; }
-    const t = term.toLowerCase();
-    const hits = all.filter(e =>
-      (e.meta.title || '').toLowerCase().includes(t) ||
-      (e.body || '').toLowerCase().includes(t)
-    );
-    if (!hits.length) { pushOut([{ cls: 'tm-muted', v: `no matches for "${term}"` }]); return; }
-    pushOut([
-      { cls: 'tm-muted', v: `${hits.length} match${hits.length === 1 ? '' : 'es'}` },
-      ...hits.map(e => ({
-        cls: 'tm-ls',
-        v: `${String(e.id).padStart(3,'0')}  ${fmt(e.meta.date)}  · ${e.meta.title}`,
-      })),
-    ]);
-  };
-
-  const runTag = (tag) => {
-    if (!tag) {
-      const all_tags = [...new Set(all.flatMap(e => e.meta.tags || []))].sort();
-      pushOut([
-        { cls: 'tm-muted', v: `${all_tags.length} tags available:` },
-        { cls: 'tm-ls', v: '  ' + all_tags.map(t => '#' + t).join('  ') },
-        { cls: 'tm-muted', v: 'usage: tag <name>' },
-      ]);
-      return;
-    }
-    const hits = all.filter(e => (e.meta.tags || []).includes(tag));
-    if (!hits.length) { pushOut([{ cls: 'tm-muted', v: `no entries tagged #${tag}` }]); return; }
-    pushOut([
-      { cls: 'tm-muted', v: `${hits.length} entries tagged #${tag}` },
-      ...hits.map(e => ({
-        cls: 'tm-ls',
-        v: `${String(e.id).padStart(3,'0')}  ${fmt(e.meta.date)}  · ${e.meta.title}`,
-      })),
-    ]);
-  };
-
-  const runTree = () => {
-    const byYear = {};
-    all.forEach(e => {
-      const y = (e.meta.date || 'undated').slice(0, 4);
-      (byYear[y] = byYear[y] || []).push(e);
-    });
-    const years = Object.keys(byYear).sort().reverse();
-    const lines = [{ cls: 'tm-body', v: 'journal/' }];
-    years.forEach((y, yi) => {
-      const isLastY = yi === years.length - 1;
-      lines.push({ cls: 'tm-body', v: (isLastY ? '└── ' : '├── ') + y + '/' });
-      byYear[y].forEach((e, ei) => {
-        const isLastE = ei === byYear[y].length - 1;
-        lines.push({ cls: 'tm-body', v: (isLastY ? '    ' : '│   ') + (isLastE ? '└── ' : '├── ') + String(e.id).padStart(3,'0') + '  ' + e.meta.title });
-      });
-    });
-    lines.push({ cls: 'tm-muted', v: '' });
-    lines.push({ cls: 'tm-muted', v: `${all.length} entries across ${years.length} year${years.length === 1 ? '' : 's'}` });
-    pushOut(lines);
-  };
-
-  const runWhoami = () => {
-    pushOut([
-      { cls: 'tm-body', v: 'gaurav ratnawat' },
-      { cls: 'tm-muted', v: 'lead engineer @ imtf · berlin' },
-      { cls: 'tm-muted', v: 'distributed systems · kafka · kotlin · aws' },
-      { cls: 'tm-muted', v: '10+ yrs · backend platform engineering in regulated products' },
-      { cls: 'tm-muted', v: '' },
-      { cls: 'tm-muted', v: 'mail:     contact@gauravratnawat.com' },
-      { cls: 'tm-muted', v: 'phone:    +49 152 92604891' },
-      { cls: 'tm-muted', v: 'linkedin: linkedin.com/in/ratnawatgaurav' },
-    ]);
-  };
-
-  const runDate = () => {
-    const d = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Berlin', dateStyle: 'full', timeStyle: 'long' });
-    pushOut([{ cls: 'tm-body', v: d }]);
-  };
-
-  const exec = (raw) => {
-    const trimmed = raw.trim();
-    if (!trimmed) { pushCmd(''); return; }
-    pushCmd(trimmed);
-    setCmdLog(l => [...l, trimmed]);
+  const exec = () => {
+    const trimmed = input.trim();
+    setInput('');
     setCmdIdx(-1);
-
-    const [cmd, ...args] = trimmed.split(/\s+/);
-    const arg = args.join(' ');
-
-    switch (cmd) {
-      case 'ls': case 'll': case 'dir': runLs(); break;
-      case 'cat': case 'open': case 'read': case 'less': case 'more': runCat(arg); break;
-      case 'help': case '?': case 'h': runHelp(); break;
-      case 'grep': case 'search': case 'find': runGrep(arg); break;
-      case 'tag': case 'tags': runTag(arg); break;
-      case 'tree': runTree(); break;
-      case 'whoami': case 'about': runWhoami(); break;
-      case 'date': case 'time': runDate(); break;
-      case 'clear': case 'cls': setHistory([]); break;
-      case 'exit': case 'quit': case 'q': case ':q': setFullscreen(false); break;
-      case 'echo': pushOut([{ cls: 'tm-body', v: arg }]); break;
-      case 'pwd': pushOut([{ cls: 'tm-body', v: '/home/gaurav/journal' }]); break;
-      case 'sudo': pushOut([{ cls: 'tm-err', v: 'nice try. this is a read-only notebook.' }]); break;
-      case 'vim': case 'nano': case 'emacs': pushOut([{ cls: 'tm-err', v: `${cmd}: this is a reader. write notes in markdown and commit them to /journal/.` }]); break;
-      case 'rm': pushOut([{ cls: 'tm-err', v: 'rm: permission denied. notes are append-only.' }]); break;
-      default: pushOut([{ cls: 'tm-err', v: `gsh: command not found: ${cmd}` }, { cls: 'tm-muted', v: 'type `help` for commands' }]);
-    }
+    if (trimmed) setCmdLog(l => [...l, trimmed]);
+    const [word, ...args] = trimmed.split(/\s+/);
+    const cmd = word.toLowerCase();
+    if (['exit', 'quit', 'q', ':q'].includes(cmd)) return onClose();
+    if (cmd === 'clear' || cmd === 'cls') return setHistory([]);
+    setHistory(h => [...h, { cmd: trimmed, lines: trimmed ? runCommand(cmd, args.join(' '), entries) : [] }]);
   };
 
   const onKey = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      exec(input);
-      setInput('');
+      exec();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!cmdLog.length) return;
@@ -311,103 +201,136 @@ function Journal() {
       const next = cmdIdx + 1;
       if (next >= cmdLog.length) { setCmdIdx(-1); setInput(''); }
       else { setCmdIdx(next); setInput(cmdLog[next]); }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      const cmds = ['ls', 'cat', 'open', 'grep', 'tag', 'tree', 'whoami', 'date', 'help', 'clear', 'exit'];
-      const match = cmds.find(c => c.startsWith(input.toLowerCase()));
-      if (match) setInput(match + ' ');
+    } else if (e.key === 'Tab' && !e.shiftKey && input) {
+      // only take Tab when there is something to complete, so focus can still move
+      const match = COMMANDS.find(c => c.startsWith(input.toLowerCase()) && c !== input);
+      if (match) { e.preventDefault(); setInput(match + ' '); }
     } else if (e.ctrlKey && e.key === 'l') {
       e.preventDefault();
       setHistory([]);
-    } else if (e.ctrlKey && e.key === 'c') {
-      e.preventDefault();
-      pushCmd(input + '^C');
-      setInput('');
     }
   };
 
-  const openEntry = (id) => { setPendingCat(id); setFullscreen(true); };
+  return (
+    <dialog className="tm-fullscreen" ref={dialogRef} onClose={onClose} aria-label="Journal terminal">
+      <div className="tm-fs-chrome">
+        <div className="tm-title">Field notebook · /home/gaurav/journal</div>
+        <button className="tm-close" onClick={onClose}>Close</button>
+      </div>
+      <div
+        className="tm-body tm-body-fs"
+        ref={bodyRef}
+        onClick={() => { if (fine && !String(window.getSelection())) inputRef.current.focus(); }}
+      >
+        <div role="log">
+          {history.map((h, i) => (
+            <div key={i}>
+              {h.cmd !== undefined && <div className="tm-line"><Prompt />{h.cmd}</div>}
+              {h.lines.map((l, j) => (
+                <div className={'tm-line ' + l.cls} key={j}>
+                  {l.href ? <a href={l.href} target="_blank" rel="noopener">{l.v}<span className="sr-only"> (opens in new tab)</span></a> : l.v || '\u00A0'}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <label className="tm-input-line">
+          <Prompt />
+          <span className="sr-only">Command</span>
+          <input
+            ref={inputRef}
+            className="tm-input"
+            value={input}
+            placeholder="help"
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={onKey}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+          />
+        </label>
+      </div>
+    </dialog>
+  );
+}
+
+const ESSAY_SOURCE = { href: 'https://github.com/GauravRatnawat/GauravRatnawat.github.io/tree/master/journal', label: 'Read the notes on GitHub' };
+
+/* one note, readable and linkable at #essay/<slug> */
+function Essay({ load, slug }) {
+  const index = load.data.findIndex(e => e.slug === slug);
+  const entry = load.data[index];
+  const next = entry && load.data[(index + 1) % load.data.length];
+  const headRef = useRef();
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); headRef.current?.focus(); }, [slug, load.status]);
+  useEffect(() => {
+    if (!entry) return;
+    const home = document.title;
+    document.title = `${entry.meta.title} · Gaurav Ratnawat`;
+    return () => { document.title = home; };
+  }, [entry]);
+
+  return (
+    <article className="reader wrap">
+      <a className="back" href="#writing">← All writing</a>
+      <LoadState load={load} what="this note" also={ESSAY_SOURCE} />
+      {load.status === 'ok' && !entry && <p>No note lives at this address. Pick one from the writing list.</p>}
+      {entry && (
+        <>
+          <h1 ref={headRef} tabIndex={-1}>{entry.meta.title}</h1>
+          <p className="reader-meta">Gaurav Ratnawat, Lead Engineer · {fmtMonth(entry.meta.date)} · {(entry.meta.tags || []).join(', ')}</p>
+          {entry.meta.note && <p className="reader-note">{entry.meta.note}</p>}
+          {/* the file repeats its title as the first heading */}
+          <div className="prose" dangerouslySetInnerHTML={{ __html: window.mdToHtml(entry.body.replace(/^\s*# .*\n/, '')) }} />
+          <nav className="reader-next" aria-label="After this note">
+            {next !== entry && <a href={`#essay/${next.slug}`}>Next note: {next.meta.title}</a>}
+            <a href="mailto:contact@gauravratnawat.com">Reply by email</a>
+            <a href="#writing">← All writing</a>
+          </nav>
+        </>
+      )}
+    </article>
+  );
+}
+
+function Journal({ load }) {
+  const [terminal, setTerminal] = useState(false);
+  const entries = load.data;
 
   return (
     <section id="writing">
       <div className="wrap">
-        <SectionHead
-          num="Entry 05 / Writing"
-          title='Long form, <span class="it">and short.</span>'
-          right={`${entries.length} essays · LinkedIn posts`}
-        />
+        <SectionHead title="Notes and posts." />
 
-        <Eyebrow>Essays</Eyebrow>
+        <h3 className="sub-head">Notes</h3>
+        <LoadState load={load} what="notes" also={ESSAY_SOURCE} />
         <div className="posts essays">
           {entries.map(e => (
-            <article
-              className="post"
-              key={e.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => openEntry(e.id)}
-              onKeyDown={ev => {
-                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openEntry(e.id); }
-              }}
-            >
+            <article className="post" key={e.slug}>
               <div className="p-left">
-                <div className="p-num">E/{String(e.id).padStart(2, '0')}</div>
-                <div className="p-date">{fmt(e.meta.date)}</div>
+                <div className="p-date">{fmtMonth(e.meta.date)}</div>
               </div>
               <div className="p-body">
-                <h3 className="p-title">{e.meta.title}</h3>
-                <p className="p-excerpt">{(e.meta.tags || []).map(t => '#' + t).join('  ')}</p>
+                <h4 className="p-title"><a href={`#essay/${e.slug}`}>{e.meta.title}</a></h4>
+                <p className="p-excerpt">{e.meta.excerpt}</p>
+                <div className="p-tags">{(e.meta.tags || []).map(t => <span key={t}>#{t}</span>)}</div>
               </div>
-              <div className="p-arrow">↗</div>
+              <span className="p-arrow" aria-hidden="true">→</span>
             </article>
           ))}
         </div>
-        <button className="tm-open" onClick={() => setFullscreen(true)}>
-          Or browse them in the terminal <span>&gt;_</span>
-        </button>
+        {load.status === 'ok' && (
+          <button className="tm-open" onClick={() => setTerminal(true)}>
+            Or browse them in a terminal
+          </button>
+        )}
 
         <Posts />
       </div>
 
-      {fullscreen && (
-        <div className="tm-fullscreen" onClick={() => inputRef.current?.focus()}>
-          <div className="tm-scanlines" />
-          <div className="tm-fs-chrome">
-            <div className="tm-title">Field-Notebook · /home/gaurav/journal · {new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin' })}</div>
-            <button className="tm-close" onClick={(e) => { e.stopPropagation(); setFullscreen(false); }}>ESC to close</button>
-          </div>
-          <div className="tm-body tm-body-fs" ref={bodyRef}>
-            {history.map((h, i) => (
-              h.kind === 'cmd' ? (
-                <div className="tm-line tm-cmd-line" key={i}>
-                  <Prompt path={h.path || '~/journal'} inline />
-                  {h.cmd}
-                </div>
-              ) : (
-                h.lines.map((l, j) => (
-                  <div className={'tm-line ' + (l.cls || '')} key={`${i}-${j}`}>{l.v || '\u00A0'}</div>
-                ))
-              )
-            ))}
-            <div className="tm-input-line">
-              <Prompt path="~/journal" inline />
-              <input
-                ref={inputRef}
-                className="tm-input"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={onKey}
-                autoFocus
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <span className="tm-caret-live">▊</span>
-            </div>
-          </div>
-        </div>
-      )}
+      {terminal && <Terminal entries={entries} onClose={() => setTerminal(false)} />}
     </section>
   );
 }
 
-Object.assign(window, { Journal });
+Object.assign(window, { Journal, Essay, loadEssays });

@@ -112,7 +112,7 @@ const CASES = [
       { v: '−30', sup: '%', k: 'MTTR' },
     ],
     body: (
-      <p>Led architecture and delivery of an event-driven platform powering compliance, product, and regulatory use cases across the bank. Owned it end to end, from the migration strategy that got us off the monolith to the on-call rotation that keeps it up.</p>
+      <p>Led architecture and delivery of an event-driven platform powering compliance, product, and regulatory use cases across the bank. Owned it end to end, from the migration strategy that got us off the monolith to the on-call rotation that keeps it up. Migrated service by service, learning each legacy incident before deleting its path.</p>
     ),
     more: (
       <p>Designed the Kafka ingestion pipeline, the low-latency read APIs, the enrichment topology, and the lakehouse sink for analytics. Built the GDPR data-deletion flow that spans 20+ downstream systems with audit-ready guarantees.</p>
@@ -120,6 +120,7 @@ const CASES = [
     bullets: [
       'Multi-region, failover-aware deployments on AWS.',
       'Mentored engineers, reviewed designs, and influenced architecture across consuming teams.',
+      'Weekly product owners, monthly engineering managers, per release compliance. Execs get written memos.',
     ],
     arch: true,
   },
@@ -149,7 +150,7 @@ const CASES = [
       { v: '−5', sup: ' min', k: 'pipeline time' },
     ],
     body: (
-      <p>Led the design and delivery of geocoding services for a major US construction equipment manufacturer, resolving dealers by address, IP, or coordinates. Owned the client-facing technical conversation, production RCAs, and onboarding of four engineers onto the platform.</p>
+      <p>Led the design and delivery of geocoding services for a major US construction equipment manufacturer, resolving dealers by address, IP, or coordinates. Owned the client-facing technical conversation, production RCAs, and onboarding of four engineers onto the platform. Chose build over a $1M+ vendor renewal and owned that client decision.</p>
     ),
     bullets: [
       'TPS gain came from RDS read-replica auto-scaling.',

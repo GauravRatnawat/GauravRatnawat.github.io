@@ -214,7 +214,7 @@ function Hero() {
             <dl className="hero-meta">
               <div className="cell">
                 <dt>Role</dt>
-                <dd>Lead Engineer at <b>IMTF</b> · financial crime prevention</dd>
+                <dd>Lead Engineer at <b>IMTF</b> · teams of 6-10 · financial crime prevention</dd>
               </div>
               <div className="cell">
                 <dt>Location</dt>
@@ -252,6 +252,8 @@ function About() {
             <p>End to end ownership: ingestion, streaming, APIs, observability, data lineage, and migration strategy.</p>
             <p>Across fintech, regtech, consulting, SaaS, and telecom domains, I have learned that distributed systems fail at boundaries, and contracts, ownership, idempotency, and recovery design matter most.</p>
             <p>I care about mentoring, unglamorous documentation, and the long tail of production incidents that never make the roadmap.</p>
+            <p>Led delivery for teams of 6-10, direct reports 4-6, and mentored 20+ engineers. Taken 50+ interviews; influenced €100k-1M per year in infra spend.</p>
+            <p>Part-time entrepreneur after hours, full-time dad everywhere else. Snacks are a hard dependency.</p>
           </div>
         </div>
 

@@ -1,8 +1,9 @@
 ---
 title: Notes from a migration I'm still in the middle of
-date: 2026-01-20
+date: 2025-01-20
 tags: migrations, strangler-fig, platform
 excerpt: Three months in, one migration lesson keeps recurring: the old system is a teacher, not an enemy.
+note: This note draws on my time at N26, before IMTF.
 ---
 
 # Notes from a migration I'm still in the middle of

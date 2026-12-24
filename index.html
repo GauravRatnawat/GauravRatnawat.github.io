@@ -1,39 +1,41 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Gaurav Ratnawat — Lead Software Engineer</title>
-<meta name="description" content="Gaurav Ratnawat, Lead Engineer at IMTF in Berlin. 10+ years building event driven backend platforms for banking and financial crime prevention: Kafka, Kotlin/Java, AWS." />
+<meta name="description" content="Gaurav Ratnawat, Lead Engineer at IMTF in Berlin. 10+ years building event-driven backend platforms for banking and financial crime prevention: Kafka, Kotlin/Java, AWS." />
 <link rel="canonical" href="https://gauravratnawat.com/" />
 <meta property="og:type" content="profile" />
 <meta property="og:url" content="https://gauravratnawat.com/" />
 <meta property="og:title" content="Gaurav Ratnawat · Lead Software Engineer" />
-<meta property="og:description" content="Lead Engineer at IMTF, Berlin. Event driven platforms for regulated finance: Kafka, Kotlin/Java, AWS. Previously N26, Thoughtworks." />
+<meta property="og:description" content="Lead Engineer at IMTF, Berlin. Event-driven platforms for regulated finance: Kafka, Kotlin/Java, AWS. Previously N26, Thoughtworks." />
 <meta property="og:image" content="https://gauravratnawat.com/images/gaurav.jpg" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" type="image/png" href="favicon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&family=Public+Sans:ital,wght@0,300..700;1,300..700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light" />
+<link rel="preload" href="fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="root"></div>
-  <noscript>
-    <h1>Gaurav Ratnawat, Lead Software Engineer</h1>
-    <p>Lead Engineer at IMTF, Berlin. 10+ years building event driven backend platforms for banking and financial crime prevention. Previously N26, Thoughtworks, Q3 Technologies, Amdocs, TCS.</p>
-    <p><a href="resume.txt">Resume (text)</a> · <a href="mailto:contact@gauravratnawat.com">contact@gauravratnawat.com</a> · <a href="https://www.linkedin.com/in/ratnawatgaurav">LinkedIn</a> · <a href="https://github.com/GauravRatnawat">GitHub</a></p>
-  </noscript>
+  <div id="root">
+    <!-- shows only if the app never mounts (scripts blocked, failed or off) -->
+    <div class="fallback">
+      <h1>Gaurav Ratnawat, Lead Software Engineer</h1>
+      <p>Lead Engineer at IMTF, Berlin. 10+ years building event-driven backend platforms for banking and financial crime prevention. Previously N26, Thoughtworks, Q3 Technologies, Amdocs, TCS.</p>
+      <p>The full page has not loaded yet. Wait a moment, <a href="./">reload</a>, or use these:</p>
+      <p><a href="resume.html">Résumé</a> · <a href="mailto:contact@gauravratnawat.com">contact@gauravratnawat.com</a> · <a href="https://www.linkedin.com/in/ratnawatgaurav">LinkedIn</a> · <a href="https://github.com/GauravRatnawat">GitHub</a></p>
+    </div>
+  </div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+  <script src="lib/react.production.min.js"></script>
+  <script src="lib/react-dom.production.min.js"></script>
 
   <script src="components/md.js"></script>
   <script src="journal/index.js"></script>
   <!-- built from components/*.jsx by ./build.sh -->
-  <script src="app.js"></script>
+  <script src="app.js?v=2a08f16"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c35efbfbb560465b8b29189e326136e5"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

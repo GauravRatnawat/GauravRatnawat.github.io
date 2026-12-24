@@ -1,61 +1,120 @@
 /* Shared sub-components */
 const { useState, useEffect, useRef, useMemo } = React;
 
-function Eyebrow({ children }) {
-  return <div className="eyebrow">{children}</div>;
-}
-
-function SectionHead({ num, title, right }) {
+function SectionHead({ title, note }) {
   return (
     <div className="sec-head">
-      <div className="num">{num}</div>
-      <h2 dangerouslySetInnerHTML={{ __html: title }} />
-      <div className="right">{right}</div>
+      <h2 tabIndex={-1}>{title}</h2>
+      {note && <p className="note">{note}</p>}
+    </div>
+  );
+}
+
+/* one date format across the page: "Apr 2026" */
+const fmtMonth = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
+const getOk = (url) => fetch(url).then(r => {
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r;
+});
+
+/* load remote data with loading, error and retry states */
+function useLoad(loader) {
+  const [state, setState] = useState({ status: 'loading', data: [] });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    setState({ status: 'loading', data: [] });
+    loader()
+      .then(data => setState({ status: 'ok', data }))
+      .catch(() => setState({ status: 'error', data: [] }));
+  }, [attempt]);
+  return { ...state, retry: () => setAttempt(a => a + 1) };
+}
+
+/* "also" is where the same content lives elsewhere, for when the load fails */
+function LoadState({ load, what, also }) {
+  if (load.status === 'ok') return null;
+  // the button disappears once data arrives, so park focus on the section heading first
+  const retry = (e) => {
+    e.currentTarget.closest('section, article').querySelector('h1, h2')?.focus();
+    load.retry();
+  };
+  return (
+    <div className="load-state" role="status">
+      {load.status === 'loading' ? `Loading ${what}…` : (
+        <>
+          <span>Could not load {what}. Check your connection, then retry.</span>
+          <button className="btn-line" onClick={retry}>Retry</button>
+          <a href={also.href} target="_blank" rel="noopener">{also.label}<span className="sr-only"> (opens in new tab)</span></a>
+        </>
+      )}
     </div>
   );
 }
 
 const NAV_SECTIONS = [
-  { id: 'cases', label: 'Cases' },
-  { id: 'work', label: 'Work' },
+  { id: 'cases', label: 'Case studies' },
+  { id: 'work', label: 'Career' },
+  { id: 'about', label: 'About' },
   { id: 'projects', label: 'Projects' },
   { id: 'writing', label: 'Writing' },
+  { id: 'skills', label: 'Stack' },
   { id: 'contact', label: 'Contact' },
 ];
 
 function Nav({ active }) {
   const [time, setTime] = useState('');
+  const [open, setOpen] = useState(false);
+  const navRef = useRef();
+  const buttonRef = useRef();
+  // an open phone menu closes on a tap elsewhere
   useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      const opts = { timeZone: 'Europe/Berlin', hour12: false, hour: '2-digit', minute: '2-digit' };
-      setTime(d.toLocaleTimeString('en-GB', opts));
-    };
+    if (!open) return;
+    const outside = (e) => { if (!navRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  useEffect(() => {
+    const tick = () => setTime(new Date().toLocaleTimeString('en-GB', {
+      timeZone: 'Europe/Berlin', hour12: false, hour: '2-digit', minute: '2-digit',
+    }));
     tick();
     const id = setInterval(tick, 15000);
     return () => clearInterval(id);
   }, []);
 
-  const items = NAV_SECTIONS;
-
   return (
-    <nav className="nav">
-      <div className="mono-mark">
-        <span className="dot" />
-        <span>GR · Ledger of Work</span>
-      </div>
-      <div className="menu">
-        {items.map((it, i) => (
-          <a key={it.id} href={`#${it.id}`} className={active === it.id ? 'active' : ''}>
-            {it.label}
-          </a>
-        ))}
-      </div>
-      <div className="clock">
-        <span>Berlin · {time}</span>
-        <span className="live">● Lead Engineer @ IMTF</span>
-      </div>
-    </nav>
+    <header>
+      <nav
+        className={'nav' + (open ? ' open' : '')}
+        aria-label="Sections"
+        ref={navRef}
+        onKeyDown={e => { if (e.key === 'Escape' && open) { setOpen(false); buttonRef.current.focus(); } }}
+        onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      >
+        <a className="mono-mark" href="#hero" onClick={() => setOpen(false)}>
+          <span className="dot" />
+          <span>GR · Ledger of Work</span>
+        </a>
+        <button ref={buttonRef} className="menu-btn" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(o => !o)}>
+          {open ? 'Close' : 'Menu'}
+        </button>
+        <div className="menu" id="menu">
+          {NAV_SECTIONS.map(it => (
+            <a
+              key={it.id}
+              href={`#${it.id}`}
+              onClick={() => setOpen(false)}
+              className={active === it.id ? 'active' : ''}
+              aria-current={active === it.id ? 'location' : undefined}
+            >
+              {it.label}
+            </a>
+          ))}
+        </div>
+        <div className="clock">Berlin · {time}</div>
+      </nav>
+    </header>
   );
 }
 
@@ -63,14 +122,14 @@ function Nav({ active }) {
 const LEDGER_EVENTS = [
   ['txn.card.settled', 'cr'],
   ['txn.sepa.ingested', 'dr'],
-  ['stream.offset.committed', 'cr'],
-  ['screening.alert.cleared', 'cr'],
-  ['gdpr.deletion.acked', 'dr'],
-  ['case.risk.scored', 'dr'],
+  ['stream.offset.committed', 'ok'],
+  ['screening.alert.cleared', 'ok'],
+  ['gdpr.deletion.acked', 'ok'],
+  ['case.risk.scored', 'ok'],
   ['txn.instant.posted', 'cr'],
-  ['audit.trail.appended', 'cr'],
-  ['consumer.rebalanced', 'dr'],
-  ['sla.p99.within.bounds', 'cr'],
+  ['audit.trail.appended', 'ok'],
+  ['consumer.rebalanced', 'ok'],
+  ['sla.p99.within.bounds', 'ok'],
 ];
 
 function LiveLedger() {
@@ -79,48 +138,51 @@ function LiveLedger() {
   const APPEND_MS = 1600;
 
   const makeRow = (offset) => {
-    const [ev, drcr] = LEDGER_EVENTS[offset % LEDGER_EVENTS.length];
-    const ms = 120 + ((offset * 37) % 740);
-    return { offset, ev, drcr, ms };
+    const [ev, mark] = LEDGER_EVENTS[offset % LEDGER_EVENTS.length];
+    const ms = 20 + ((Math.imul(offset, 2654435761) >>> 0) % 180); // scattered sample values
+    return { offset, ev, mark, ms };
   };
 
   const [rows, setRows] = useState(() =>
     Array.from({ length: VISIBLE_ROWS }, (_, i) => makeRow(START_OFFSET + i))
   );
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced || paused) return;
     const id = setInterval(() => {
-      setRows(prev => {
-        const next = makeRow(prev[prev.length - 1].offset + 1);
-        return [...prev.slice(1), next];
-      });
+      setRows(prev => [...prev.slice(1), makeRow(prev[prev.length - 1].offset + 1)]);
     }, APPEND_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [reduced, paused]);
 
   return (
-    <div className="ledger" aria-label="Live event ledger, decorative">
+    <div className="ledger">
       <div className="ledger-head">
-        <span>Transaction ledger · append-only</span>
-        <span className="live-dot">simulated feed</span>
+        <span>Sample ledger · simulated data</span>
+        {!reduced && (
+          <button aria-label={paused ? 'Play ledger animation' : 'Pause ledger animation'} onClick={() => setPaused(p => !p)}>{paused ? 'Play' : 'Pause'}</button>
+        )}
       </div>
-      <div className="ledger-cols">
-        <span>Offset</span><span>Event</span><span>Latency</span><span>Dr/Cr</span>
-      </div>
-      <div className="ledger-rows">
-        {rows.map((r, i) => (
-          <div className={'ledger-row' + (i === rows.length - 1 ? ' appended' : '')} key={r.offset}>
-            <span className="off">{String(r.offset).padStart(6, '0')}</span>
-            <span className="ev">{r.ev}</span>
-            <span className="ms">{r.ms} ms</span>
-            <span className={'drcr ' + r.drcr}>{r.drcr.toUpperCase()}</span>
-          </div>
-        ))}
-      </div>
-      <div className="ledger-foot">
-        <span>Balance</span>
-        <span><b>Reconciled</b> · nothing lost</span>
+      <div aria-hidden="true">
+        <div className="ledger-cols">
+          <span>Offset</span><span>Event</span><span>Latency</span><span>Entry</span>
+        </div>
+        <div className="ledger-rows">
+          {rows.map((r, i) => (
+            <div className={'ledger-row' + (i === rows.length - 1 ? ' appended' : '')} key={r.offset}>
+              <span className="off">{String(r.offset).padStart(6, '0')}</span>
+              <span className="ev">{r.ev}</span>
+              <span className="ms">{r.ms} ms</span>
+              <span className={'drcr ' + r.mark}>{r.mark.toUpperCase()}</span>
+            </div>
+          ))}
+        </div>
+        <div className="ledger-foot">
+          <span>Balance</span>
+          <span><b>Reconciled</b> · nothing lost</span>
+        </div>
       </div>
     </div>
   );
@@ -129,43 +191,44 @@ function LiveLedger() {
 function Hero() {
   return (
     <section id="hero">
-      <div className="hero-status">
-        <div className="badge"><span className="g" /> Lead Engineer · IMTF · Financial crime prevention</div>
-      </div>
       <div className="wrap">
         <div className="hero-grid">
           <div>
-            <p className="hero-name">Gaurav Ratnawat — <b>The Ledger of Work</b></p>
             <h1 className="hero-title">
+              <span className="hero-name">Gaurav Ratnawat</span>
               <span className="row"><span>Systems that</span></span>
               <span className="row"><span><em>never</em> lose</span></span>
               <span className="row"><span>a transaction.</span></span>
             </h1>
 
-            <div className="hero-meta">
-              <div className="cell">
-                <div className="k">Role</div>
-                <div className="v">Lead Engineer at <b>IMTF</b> · financial crime prevention</div>
-              </div>
-              <div className="cell">
-                <div className="k">Location</div>
-                <div className="v">Berlin, Germany · <b>CET/CEST</b></div>
-              </div>
-              <div className="cell">
-                <div className="k">Focus</div>
-                <div className="v">Distributed systems, Kafka, <b>Kotlin/Java</b>, AWS</div>
-              </div>
-              <div className="cell">
-                <div className="k">Previously</div>
-                <div className="v"><b>N26</b> · Thoughtworks · Amdocs · TCS</div>
-              </div>
-            </div>
-
             <div className="hero-cta">
               <a className="primary" href="mailto:contact@gauravratnawat.com">Email me</a>
-              <a href="https://topmate.io/gaurav_ratnawat" target="_blank" rel="noopener">Book a 1:1</a>
-              <a href="https://www.linkedin.com/in/ratnawatgaurav" target="_blank" rel="noopener">LinkedIn ↗</a>
+              <a href="resume.html">Résumé</a>
             </div>
+            <div className="hero-links">
+              <a href="https://www.linkedin.com/in/ratnawatgaurav" target="_blank" rel="noopener">LinkedIn<span className="sr-only"> (opens in new tab)</span></a>
+              <a href="https://github.com/GauravRatnawat" target="_blank" rel="noopener">GitHub<span className="sr-only"> (opens in new tab)</span></a>
+              <a href="https://topmate.io/gaurav_ratnawat" target="_blank" rel="noopener">Book a free 30 min call<span className="sr-only"> (opens in new tab)</span></a>
+            </div>
+
+            <dl className="hero-meta">
+              <div className="cell">
+                <dt>Role</dt>
+                <dd>Lead Engineer at <b>IMTF</b> · teams of 6-10 · financial crime prevention</dd>
+              </div>
+              <div className="cell">
+                <dt>Location</dt>
+                <dd>Berlin, Germany · <b>CET/CEST</b></dd>
+              </div>
+              <div className="cell">
+                <dt>Focus</dt>
+                <dd>Distributed systems, Kafka, <b>Kotlin/Java</b>, AWS</dd>
+              </div>
+              <div className="cell">
+                <dt>Previously</dt>
+                <dd><b>N26</b> · Thoughtworks · Q3 Technologies · Amdocs · TCS</dd>
+              </div>
+            </dl>
           </div>
 
           <LiveLedger />
@@ -175,55 +238,36 @@ function Hero() {
   );
 }
 
-/* Balance brought forward: the career in one ruled line */
-function Ticker() {
-  return (
-    <div className="ticker">
-      <span className="bf">Balance b/f</span>
-      <span><b>10+ yrs</b> backend</span>
-      <span><b>500M+</b> tx/month handled</span>
-      <span><b>99.99%</b> uptime</span>
-      <span><b>P99 &lt; 1s</b> at 1.5K RPS</span>
-      <span>carried forward →</span>
-    </div>
-  );
-}
-
 function About() {
   return (
     <section id="about">
       <div className="wrap">
-        <SectionHead
-          num="Entry 03 / About"
-          title='Ten years <span class="it">keeping</span> the books<br/>on distributed systems.'
-          right="Philosophy / Principles"
-        />
+        <SectionHead title="Ten years keeping the books on distributed systems." />
 
         <div className="about-grid">
           <div className="about-lead">
-            I build <em>event driven platforms</em> for regulated products in banking, financial crime prevention, and compliance, where <em>correctness</em> and <em>latency</em> are not negotiable.
+            I build <em>event-driven platforms</em> for regulated products in banking, financial crime prevention, and compliance, where <em>correctness</em> and <em>latency</em> are not negotiable.
           </div>
           <div className="about-body">
-            <p>I lead backend and data platforms in regulated environments, owning architecture end to end: ingestion, streaming, APIs, observability, data lineage, and migration strategy.</p>
+            <p>End to end ownership: ingestion, streaming, APIs, observability, data lineage, and migration strategy.</p>
             <p>Across fintech, regtech, consulting, SaaS, and telecom domains, I have learned that distributed systems fail at boundaries, and contracts, ownership, idempotency, and recovery design matter most.</p>
             <p>I care about mentoring, unglamorous documentation, and the long tail of production incidents that never make the roadmap.</p>
+            <p>Led delivery for teams of 6-10, direct reports 4-6, and mentored 20+ engineers. Taken 50+ interviews; influenced €100k-1M per year in infra spend.</p>
+            <p>Part-time entrepreneur after hours, full-time dad everywhere else. Snacks are a hard dependency.</p>
           </div>
         </div>
 
         <div className="principles">
           <div className="p">
-            <div className="n">P/01</div>
-            <h4>Correctness over cleverness.</h4>
-            <p>A boring, well observed service beats a clever, opaque one. Every time.</p>
+            <h3>Correctness over cleverness.</h3>
+            <p>A boring, well-observed service beats a clever, opaque one. Every time.</p>
           </div>
           <div className="p">
-            <div className="n">P/02</div>
-            <h4>Seams are the product.</h4>
+            <h3>Seams are the product.</h3>
             <p>The interesting work lives at boundaries: contracts, idempotency, backpressure, and recovery. Design there first.</p>
           </div>
           <div className="p">
-            <div className="n">P/03</div>
-            <h4>Mentor what you want to inherit.</h4>
+            <h3>Mentor what you want to inherit.</h3>
             <p>Lead engineers scale through other engineers. I invest in reviews, pairing, and architecture conversations.</p>
           </div>
         </div>
@@ -233,4 +277,4 @@ function About() {
   );
 }
 
-Object.assign(window, { Nav, Hero, Ticker, About, SectionHead, Eyebrow, LiveLedger, NAV_SECTIONS });
+Object.assign(window, { Nav, Hero, About, SectionHead, LiveLedger, NAV_SECTIONS, fmtMonth, getOk, useLoad, LoadState });

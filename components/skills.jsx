@@ -6,6 +6,7 @@ const SKILLS = [
       ['Java (11 to 21)', 'primary'],
       ['Go', 'used'],
       ['TypeScript', 'used'],
+      ['Python', 'used'],
     ],
   },
   {
@@ -94,6 +95,31 @@ const SKILLS = [
       ['PII handling', 'used'],
       ['Secure API design', 'used'],
       ['Audit-ready systems', 'used'],
+    ],
+  },
+  {
+    cat: 'AI Agents & Tooling',
+    items: [
+      ['Agent skills', 'primary'],
+      ['Claude Code plugins', 'primary'],
+      ['Multi-agent orchestration', 'primary'],
+      ['Prompt & context engineering', 'primary'],
+      ['MCP servers', 'primary'],
+      ['LLM cost tooling', 'primary'],
+      ['ADR-driven skills', 'used'],
+      ['LLM evals & prompt diffing', 'used'],
+      ['ML scoring services', 'used'],
+      ['Local LLM & voice pipelines', 'used'],
+    ],
+  },
+  {
+    cat: 'Edge, SEO & Automation',
+    items: [
+      ['Cloudflare Workers', 'used'],
+      ['Next.js on Vercel', 'used'],
+      ['Google Apps Script', 'used'],
+      ['SEO & JSON-LD', 'used'],
+      ['Video pipeline automation', 'used'],
     ],
   },
 ];
@@ -256,13 +282,69 @@ const PUBLIC_PROJECTS = [
     stack: 'Spec / HTML',
     url: 'https://github.com/GauravRatnawat/rfc-async-job-problem-details',
   },
+  {
+    name: 'repolab',
+    desc: 'GitHub repo in, animated 9:16 Short draft out. Video pipeline with review gates on Cloudflare Workers.',
+    stack: 'Python',
+  },
+  {
+    name: 'dopelando',
+    desc: 'Parody fashion shop that feels real. Next.js storefront, Postgres search and scheduled push delivery stages.',
+    stack: 'Next.js',
+    website: 'https://dopelando.vercel.app',
+  },
+  {
+    name: 'deutschland-tools',
+    desc: 'German everyday calculators in the browser: Steuer 2026 planner, rent, electricity and VAT, with tested calculations.',
+    stack: 'JavaScript',
+  },
+  {
+    name: 'steuer-assistent',
+    desc: 'German tax assistant for 2026, wage tax and ELSTER form logic running in the browser.',
+    stack: 'JavaScript',
+  },
+  {
+    name: 'adr2skill',
+    desc: 'Turn architecture decision records into agent skills that actually fire.',
+    stack: 'Rust',
+    url: 'https://github.com/GauravRatnawat/adr2skill',
+  },
+  {
+    name: 'agent-keypad',
+    desc: '4x4 keypad and Arduino Uno: answer AI coding agent prompts with one press.',
+    stack: 'C++',
+    url: 'https://github.com/GauravRatnawat/agent-keypad',
+  },
+  {
+    name: 'phonebox',
+    desc: 'Old Android phone as a desk panel and touch control deck. No cloud required.',
+    stack: 'Android',
+    url: 'https://github.com/GauravRatnawat/phonebox',
+  },
+  {
+    name: 'wardrowbe',
+    desc: 'Put your wardrobe in rows. Self-hosted AI-powered wardrobe management app.',
+    stack: 'TypeScript',
+    url: 'https://github.com/GauravRatnawat/wardrowbe',
+  },
+  {
+    name: 'india-public-integrity-monitor',
+    desc: 'PIMI: corruption detection and government transparency for India. Cross-analyses tenders, company registry and election data.',
+    stack: 'Web app',
+  },
+  {
+    name: 'homebrew-claudetop',
+    desc: 'Homebrew tap for claudetop, the Claude Code token usage dashboard.',
+    stack: 'Homebrew',
+    url: 'https://github.com/GauravRatnawat/homebrew-claudetop',
+  },
 ];
 
 function Projects() {
   return (
     <section id="projects">
       <div className="wrap">
-        <SectionHead title="Built in the open." note={`${PUBLIC_PROJECTS.length} public repos`} />
+        <SectionHead title="Built in the open." note={`${PUBLIC_PROJECTS.length} projects`} />
         <div className="oss-list">
           {PUBLIC_PROJECTS.map(p => (
             <article className="oss-row" key={p.name}>
@@ -271,7 +353,7 @@ function Projects() {
                 {p.desc}
                 <div className="project-links">
                   {p.website && <a href={p.website} aria-label={`Website for ${p.name} (opens in new tab)`} target="_blank" rel="noopener">Website</a>}
-                  <a href={p.url} aria-label={`Source of ${p.name} (opens in new tab)`} target="_blank" rel="noopener">Source</a>
+                  {p.url && <a href={p.url} aria-label={`Source of ${p.name} (opens in new tab)`} target="_blank" rel="noopener">Source</a>}
                 </div>
               </div>
               <div className="s">{p.stack}</div>

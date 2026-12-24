@@ -286,6 +286,7 @@ const PUBLIC_PROJECTS = [
     name: 'repolab',
     desc: 'GitHub repo in, animated 9:16 Short draft out. Video pipeline with review gates on Cloudflare Workers.',
     stack: 'Python',
+    url: 'https://github.com/GauravRatnawat/repolab',
   },
   {
     name: 'dopelando',
@@ -297,11 +298,13 @@ const PUBLIC_PROJECTS = [
     name: 'deutschland-tools',
     desc: 'German everyday calculators in the browser: Steuer 2026 planner, rent, electricity and VAT, with tested calculations.',
     stack: 'JavaScript',
+    url: 'https://github.com/GauravRatnawat/deutschland-tools',
   },
   {
     name: 'steuer-assistent',
     desc: 'German tax assistant for 2026, wage tax and ELSTER form logic running in the browser.',
     stack: 'JavaScript',
+    url: 'https://github.com/GauravRatnawat/steuer-assistent',
   },
   {
     name: 'adr2skill',
@@ -331,6 +334,7 @@ const PUBLIC_PROJECTS = [
     name: 'india-public-integrity-monitor',
     desc: 'PIMI: corruption detection and government transparency for India. Cross-analyses tenders, company registry and election data.',
     stack: 'Web app',
+    url: 'https://github.com/GauravRatnawat/india-public-integrity-monitor',
   },
   {
     name: 'homebrew-claudetop',

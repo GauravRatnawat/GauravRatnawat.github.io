@@ -226,7 +226,7 @@ function Hero() {
               </div>
               <div className="cell">
                 <dt>Previously</dt>
-                <dd><b>N26</b> · Thoughtworks · Amdocs · TCS</dd>
+                <dd><b>N26</b> · Thoughtworks · Q3 Technologies · Amdocs · TCS</dd>
               </div>
             </dl>
           </div>

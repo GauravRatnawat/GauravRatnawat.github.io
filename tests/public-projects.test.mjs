@@ -51,9 +51,9 @@ test('Job Search row shows public website and source links', () => {
     'https://github.com/GauravRatnawat/job-search-plugin');
 });
 
-test('More public tools show page and source links in nineteen project rows', () => {
+test('More public tools show page and source links in twenty project rows', () => {
   const rows = projectRows();
-  assert.equal(rows.length, 19);
+  assert.equal(rows.length, 20);
   for (const [name, website] of [
     ['claudetop', 'https://gauravratnawat.com/claudetop/'],
     ['claude-cost-optimizer', 'https://gauravratnawat.com/claude-cost-optimizer/'],

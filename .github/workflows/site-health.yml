@@ -1,0 +1,48 @@
+name: Site Health
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build matches committed bundle and cache tag
+        run: |
+          ./build.sh
+          git diff --exit-code app.js index.html || { echo "Committed app.js or index.html stale. Run ./build.sh locally and commit."; exit 1; }
+      - name: Unit tests
+        run: node --test tests/
+      - name: Live journal and beacon checks
+        run: |
+          ok=1
+          for f in $(node -e "console.log(JSON.parse(require('fs').readFileSync('journal/index.js','utf8').match(/\[[\s\S]*\]/)[0]).join(' '))"); do
+            for try in 1 2 3 4 5; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://gauravratnawat.com/$f")
+              [ "$code" = "200" ] && break
+              sleep 20
+            done
+            echo "$code $f"
+            [ "$code" = "200" ] || ok=0
+          done
+          curl -s https://gauravratnawat.com/ | grep -q cloudflareinsights || { echo "analytics beacon missing"; ok=0; }
+          [ "$ok" = "1" ] || exit 1
+      - name: Open issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --title "Site health check failed $(date -u +%F)" --body "Daily site health workflow failed. Check run logs: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true

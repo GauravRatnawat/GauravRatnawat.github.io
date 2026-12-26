@@ -1,0 +1,34 @@
+name: Claude Auto Merge Agent
+
+# Manual dispatch only until ANTHROPIC_API_KEY secret is set in repo settings.
+# Runs the AUTO-MERGE.md protocol with a Claude agent inside GitHub runners:
+# resolves BLOCKED conflicts the deterministic engine cannot, then merges.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Run the auto-merge protocol in AUTO-MERGE.md in this repo.
+            First run python3 scripts/auto_merge.py. For any BLOCKED PR,
+            resolve per AUTO-MERGE.md: merge base, keep both sides when
+            additive, rebuild app.js never hand-merge, dedupe index.html
+            lines, fix root cause of red build/tests with max 2 attempts,
+            rerun script dry then apply. Never merge forks, drafts,
+            workflow/build-file PRs, or red PRs. Comment each PR with
+            what was done. Never delete branches.

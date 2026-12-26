@@ -33,8 +33,14 @@ Read the PR comment and conflict, then:
 - Conflicts in components/*.jsx that are not mechanical line additions.
 - Any test failure after 2 attempts.
 
-## Schedule
+## Schedule (GitHub hosted, not local)
 
-- Permanent cron every 6 hours runs this protocol in the owner workspace.
-- Manual: user says "auto merge" or runs the script.
+- `.github/workflows/auto-merge.yml` runs the engine on GitHub runners:
+  every 6 hours, on workflow dispatch, and on every PR event (opened,
+  synchronize, reopened, ready_for_review). One run at a time via
+  concurrency group.
+- `.github/workflows/claude-auto-merge.yml` runs a Claude agent in
+  GitHub runners on manual dispatch. Needs ANTHROPIC_API_KEY secret in
+  repo settings first. Use it for BLOCKED cases the engine cannot resolve.
+- Local Mac agent is escalation only, when user runs it manually.
 - Never deletes branches. Never force-pushes. Never merges to a red CI.
